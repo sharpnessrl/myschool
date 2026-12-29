@@ -6,23 +6,19 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.*
-import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.farexx.myschool.ui.FloatingNavBar
-import com.farexx.myschool.ui.NavItem
 import com.farexx.myschool.ui.theme.MySchoolTheme
 
 class MainActivity : ComponentActivity() {
@@ -49,7 +45,14 @@ fun App() {
                 )
             )
     ) {
-        // фон-заглушка: волны/круги можно заменить на картинку
+        // Если добавишь картинку в res/drawable/bg_green.png — раскомментируй:
+        // Image(
+        //     painter = painterResource(R.drawable.bg_green),
+        //     contentDescription = null,
+        //     contentScale = ContentScale.Crop,
+        //     modifier = Modifier.fillMaxSize()
+        // )
+
         BackgroundDecor()
 
         when (tab) {
@@ -124,7 +127,7 @@ fun PlaceholderScreen(title: String, subtitle: String) {
                 Text(subtitle, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    "Карточка в цветах MD3, чтобы выделялась на тёмном фоне.",
+                    "Карточка в цветах MD3 — светлее на тёмном фоне.",
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     fontSize = 14.sp
                 )
