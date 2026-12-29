@@ -44,8 +44,6 @@ fun FloatingNavBar(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val cs = MaterialTheme.colorScheme
-
     Surface(
         modifier = modifier
             .padding(horizontal = 16.dp, vertical = 12.dp)
@@ -54,11 +52,11 @@ fun FloatingNavBar(
             .shadow(
                 elevation = 12.dp,
                 shape = RoundedCornerShape(38.dp),
-                ambientColor = Color.Black.copy(alpha = 0.18f),
-                spotColor = Color.Black.copy(alpha = 0.24f)
+                ambientColor = Color.Black.copy(alpha = 0.25f),
+                spotColor = Color.Black.copy(alpha = 0.35f)
             ),
         shape = RoundedCornerShape(38.dp),
-        color = Color(0xFF1A2415),
+        color = Color(0xFF1F2C18),
         tonalElevation = 3.dp
     ) {
         Row(
@@ -71,7 +69,7 @@ fun FloatingNavBar(
             navItems.forEachIndexed { index, item ->
                 val selected = index == selectedIndex
                 val pillColor by animateColorAsState(
-                    targetValue = if (selected) Color(0xFF2F4426) else Color.Transparent,
+                    targetValue = if (selected) Color(0xFF3A5530) else Color.Transparent,
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessMediumLow
@@ -79,7 +77,7 @@ fun FloatingNavBar(
                     label = "pill"
                 )
                 val iconTint by animateColorAsState(
-                    targetValue = if (selected) Color(0xFFD7F0C8) else Color(0xFF8FA58A),
+                    targetValue = if (selected) Color(0xFFE0F5D3) else Color(0xFF9DB295),
                     label = "icon"
                 )
                 val pillWidth by animateDpAsState(
