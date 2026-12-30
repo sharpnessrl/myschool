@@ -34,7 +34,7 @@ private fun JSONArray?.objects() =
     if (this == null) emptyList() else (0 until length()).mapNotNull { optJSONObject(it) }
 
 object DiaryApi {
-    const val HOST = "https://dnevnik.edurb.ru"
+    const val HOST = "https://myschool.mosreg.ru"
     const val REDIRECT = "dnevnik-mes://authRegionRedirect"
 
     fun loginUrl(state: String) = "$HOST/v3/auth/esia/login?redirect_url=$REDIRECT&state=$state"
