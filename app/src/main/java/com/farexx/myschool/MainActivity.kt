@@ -16,6 +16,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -64,14 +65,18 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun LoginScreen(onToken: (String) -> Unit) {
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                painter = painterResource(id = R.drawable.bg_green),
-                contentScale = ContentScale.Crop
-            )
-    ) {
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.bg_green),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(Color(0x44000000))
+        )
         Column(Modifier.fillMaxSize()) {
             Text(
                 "Вход через Госуслуги",
@@ -117,15 +122,13 @@ fun LoginScreen(onToken: (String) -> Unit) {
 fun App(onLogout: () -> Unit) {
     var tab by remember { mutableIntStateOf(3) }
 
-    Box(
-        modifier = Modifier
-            .fillMaxSize()
-            .background(
-                painter = painterResource(id = R.drawable.bg_green),
-                contentScale = ContentScale.Crop
-            )
-    ) {
-        // затемнение, чтобы текст читался на фоне
+    Box(modifier = Modifier.fillMaxSize()) {
+        Image(
+            painter = painterResource(id = R.drawable.bg_green),
+            contentDescription = null,
+            contentScale = ContentScale.Crop,
+            modifier = Modifier.fillMaxSize()
+        )
         Box(
             Modifier
                 .fillMaxSize()
