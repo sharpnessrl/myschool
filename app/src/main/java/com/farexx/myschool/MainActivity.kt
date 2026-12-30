@@ -1,6 +1,12 @@
 package com.farexx.myschool
 
 import android.annotation.SuppressLint
+import android.graphics.Bitmap
+import android.net.Uri
+import android.webkit.CookieManager
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import android.os.Bundle
 import android.webkit.WebResourceRequest
 import android.webkit.WebView
@@ -19,7 +25,6 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -51,8 +56,14 @@ class MainActivity : ComponentActivity() {
                     )
                 } else {
                     App(
+                        store = store,
+                        onExpired = {
+                            store.token = null
+                            token = null
+                        },
                         onLogout = {
                             store.clear()
+                            CookieManager.getInstance().removeAllCookies(null)
                             token = null
                         }
                     )
@@ -65,6 +76,10 @@ class MainActivity : ComponentActivity() {
 @SuppressLint("SetJavaScriptEnabled")
 @Composable
 fun LoginScreen(onToken: (String) -> Unit) {
+    val scope = rememberCoroutineScope()
+    var error by remember { mutableStateOf<String?>(null) }
+    var attempt by remember { mutableIntStateOf(0) }
+
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
             painter = painterResource(id = R.drawable.bg_green),
@@ -77,7 +92,7 @@ fun LoginScreen(onToken: (String) -> Unit) {
                 .fillMaxSize()
                 .background(Color(0x44000000))
         )
-        Column(Modifier.fillMaxSize()) {
+        Column(Modifier.fillMaxSize().statusBarsPadding()) {
             Text(
                 "Вход через Госуслуги",
                 color = Color(0xFFF1F7EC),
@@ -85,42 +100,80 @@ fun LoginScreen(onToken: (String) -> Unit) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier.padding(20.dp)
             )
+            error?.let {
+                Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.padding(horizontal = 20.dp))
+                TextButton(onClick = { error = null; attempt++ }) { Text("Повторить") }
+            }
 
-            AndroidView(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(8.dp),
-                factory = { ctx ->
-                    WebView(ctx).apply {
-                        settings.javaScriptEnabled = true
-                        settings.domStorageEnabled = true
-                        webViewClient = object : WebViewClient() {
-                            override fun shouldOverrideUrlLoading(
-                                view: WebView,
-                                request: WebResourceRequest
-                            ): Boolean {
-                                val u = request.url.toString()
-                                val token = Regex("access_token=([^&]+)").find(u)?.groupValues?.getOrNull(1)
-                                    ?: Regex("code=([^&]+)").find(u)?.groupValues?.getOrNull(1)
-                                if (!token.isNullOrBlank() && u.contains("gosuslugi.ru")) {
-                                    onToken(token)
-                                    return true
+            key(attempt) {
+                AndroidView(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(8.dp),
+                    factory = { ctx ->
+                        val state = UUID.randomUUID().toString()
+                        var handled = false
+                        fun intercept(uri: Uri): Boolean {
+                            if (!uri.toString().startsWith(DiaryApi.REDIRECT, ignoreCase = true)) return false
+                            val code = uri.getQueryParameter("code")
+                            if (!handled) {
+                                handled = true
+                                if (code == null) error = "Вход не завершён" else scope.launch {
+                                    try {
+                                        onToken(DiaryApi.exchange(code, uri.getQueryParameter("state") ?: state))
+                                    } catch (e: Exception) {
+                                        error = e.message ?: "Не удалось войти"
+                                    }
                                 }
-                                view.loadUrl(u)
-                                return true
                             }
+                            return true
                         }
-                        loadUrl("https://www.gosuslugi.ru/")
+                        WebView(ctx).apply {
+                            CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
+                            settings.javaScriptEnabled = true
+                            settings.domStorageEnabled = true
+                            webViewClient = object : WebViewClient() {
+                                override fun shouldOverrideUrlLoading(
+                                    view: WebView,
+                                    request: WebResourceRequest
+                                ): Boolean =
+                                    intercept(request.url) || request.url.scheme !in listOf("http", "https")
+
+                                override fun onPageStarted(view: WebView, url: String, favicon: Bitmap?) {
+                                    if (intercept(Uri.parse(url))) view.stopLoading()
+                                }
+                            }
+                            loadUrl(DiaryApi.loginUrl(state))
+                        }
                     }
-                }
-            )
+                )
+            }
         }
     }
 }
 
 @Composable
-fun App(onLogout: () -> Unit) {
+fun App(store: TokenStore, onExpired: () -> Unit, onLogout: () -> Unit) {
     var tab by remember { mutableIntStateOf(3) }
+    var diary by remember { mutableStateOf<Diary?>(null) }
+    var error by remember { mutableStateOf<String?>(null) }
+    var loading by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+
+    LaunchedEffect(reload) {
+        loading = true
+        error = null
+        try {
+            diary = DiaryApi.sync(store.token.orEmpty()) { store.token = it }
+        } catch (e: AuthExpired) {
+            onExpired()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message ?: "Нет соединения"
+        }
+        loading = false
+    }
 
     Box(modifier = Modifier.fillMaxSize()) {
         Image(
@@ -151,13 +204,7 @@ fun App(onLogout: () -> Unit) {
             },
             label = "tabContent"
         ) { current ->
-            when (current) {
-                0 -> PlaceholderScreen("Главная", "Здесь будет главный экран")
-                1 -> PlaceholderScreen("Уроки", "Расписание")
-                2 -> PlaceholderScreen("Задания", "Домашние задания")
-                3 -> PlaceholderScreen("Оценки", "Оценки и средний балл")
-                4 -> PlaceholderScreen("Ещё", "Настройки и сервисы")
-            }
+            DiaryScreen(current, diary, loading, error, { reload++ }, onLogout)
         }
 
         FloatingNavBar(
@@ -165,40 +212,5 @@ fun App(onLogout: () -> Unit) {
             onSelect = { tab = it },
             modifier = Modifier.align(Alignment.BottomCenter)
         )
-    }
-}
-
-@Composable
-fun PlaceholderScreen(title: String, subtitle: String) {
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp)
-    ) {
-        Text(
-            text = title,
-            color = MaterialTheme.colorScheme.onBackground,
-            fontSize = 28.sp,
-            fontWeight = FontWeight.Bold
-        )
-        Card(
-            colors = CardDefaults.cardColors(
-                containerColor = MaterialTheme.colorScheme.surface,
-                contentColor = MaterialTheme.colorScheme.onSurface
-            ),
-            shape = RoundedCornerShape(24.dp),
-            modifier = Modifier.fillMaxWidth()
-        ) {
-            Column(Modifier.padding(20.dp)) {
-                Text(subtitle, fontSize = 16.sp)
-                Spacer(Modifier.height(8.dp))
-                Text(
-                    "Вход выполнен. Здесь будут данные.",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp
-                )
-            }
-        }
     }
 }
