@@ -1,3 +1,4 @@
+
 package com.farexx.myschool
 
 import android.util.Base64
@@ -360,3 +361,4 @@ object DiaryApi {
             marks
         )
     }
+}
